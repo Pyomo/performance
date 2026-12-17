@@ -1,0 +1,78 @@
+name: Close PRs from non-members
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  check-author:
+    if: github.event.repository.owner.type == 'Organization'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether the PR author is an org member
+        id: check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const org = context.repo.owner;
+
+            core.info(`PR #${pr.number} by ${author}`);
+            core.setOutput('close', 'false');
+
+            // If someone other than the author reopened the PR, they have
+            // triage/write access and did it on purpose.
+            if (context.payload.action === 'reopened' &&
+                context.payload.sender.login !== author) {
+              core.info(`Reopened by ${context.payload.sender.login}; leaving it open.`);
+              return;
+            }
+
+            // Public membership check: 204 = public member, 404 = not one.
+            try {
+              await github.rest.orgs.checkPublicMembershipForUser({
+                org,
+                username: author,
+              });
+              core.info(`${author} is a public member of ${org}.`);
+            } catch (err) {
+              if (err.status === 404) {
+                core.info(`${author} is not a public member of ${org}.`);
+                core.setOutput('close', 'true');
+              } else {
+                // Fail safe: never close a PR because the check broke.
+                core.setFailed(
+                  `Membership lookup failed (HTTP ${err.status}): ${err.message}`
+                );
+              }
+            }
+
+      - name: Comment and close
+        if: steps.check.outputs.close == 'true'
+        uses: actions/github-script@v7
+        env:
+          CLOSE_MESSAGE: |
+            Thanks for your interest in this project! Pull requests here can only be
+            opened by members of the @${{ github.repository_owner }} organization, so
+            this one has been closed automatically. Please check the Contributor Guide
+            for more details: https://pyomo.readthedocs.io/en/latest/contribution_guide.html
+        with:
+          # Uses the workflow's own token, so the comment comes from github-actions[bot].
+          script: |
+            const pr = context.payload.pull_request;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: pr.number,
+              body: process.env.CLOSE_MESSAGE,
+            });
+            await github.rest.pulls.update({
+              ...context.repo,
+              pull_number: pr.number,
+              state: 'closed',
+            });
+            core.notice(`Closed PR #${pr.number} from non-member ${pr.user.login}.`);
+
