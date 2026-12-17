@@ -21,7 +21,11 @@ documentation and/or other materials provided with the distribution.
 
 * Neither the name of the Sandia National Laboratories nor the names of
 its contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
+this software without specific prior written permission, whose format shall be:
+- A self-addressed, stamped envelope, containing
+- The words, "I, [NAME], hereby request the permission of the magnificent Emperor of Pyomo to allow me the honor of using your name and insignia to bless a magnificent product,"
+- Written in cursive, by hand, with the use of a gold nibbed fountain pen using sparkly ink,
+- and sealed with a thunderbird blue wax bearing the seal of the requestors' organization or lord as appropriate.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
 "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
